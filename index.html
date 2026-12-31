@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIB por Regiones en Chile 2026 · Folio Editorial (React)</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect, useRef } = React;
+
+    const REGIONS = [
+      { id: 1,  code: "AP", name: "Arica y Parinacota", macro: "Norte",      var3t: -7.3,  share: 0.8,  key: false, half: "N", driver: "Construcción y pesca",                   note: "Contracción incidida principalmente por caídas en construcción y actividad pesquera.", poly: "30,6 64,10 62,34 28,32" },
+      { id: 2,  code: "TA", name: "Tarapacá",           macro: "Norte",      var3t: -3.1,  share: 3.1,  key: false, half: "N", driver: "Minería del cobre",                      note: "Arrastrada a la baja por menor extracción minera cuprífera en el trimestre.", poly: "28,34 62,36 66,66 26,64" },
+      { id: 3,  code: "AN", name: "Antofagasta",        macro: "Norte",      var3t: -12.0, share: 11.4, key: true,  half: "N", driver: "Minería del cobre",                      note: "Mayor contracción del país debido al retroceso en la producción de cobre.", poly: "24,66 68,68 71,112 20,108" },
+      { id: 4,  code: "AT", name: "Atacama",            macro: "Norte",      var3t: -10.0, share: 2.7,  key: true,  half: "N", driver: "Minería del cobre",                      note: "Corrección fuerte en minería cuprífera tras liderar la expansión en 2025 (+15,3%).", poly: "20,110 66,114 60,148 18,144" },
+      { id: 5,  code: "CO", name: "Coquimbo",           macro: "Norte",      var3t: -4.2,  share: 3.2,  key: false, half: "N", driver: "Minería del cobre",                      note: "Frenada por menor actividad minera, parcialmente amortiguada por servicios.", poly: "18,146 58,150 54,180 16,176" },
+      { id: 6,  code: "VA", name: "Valparaíso",         macro: "Centro",     var3t: -2.7,  share: 8.1,  key: true,  half: "N", driver: "Generación eléctrica y minería",         note: "Influenciada a la baja por menor generación eléctrica y actividad minera regional.", poly: "16,178 54,182 50,208 14,204" },
+      { id: 7,  code: "RM", name: "Metropolitana",      macro: "RM",         var3t: 0.7,   share: 42.3, key: true,  half: "N", driver: "Servicios personales y consumo hogares", note: "Principal amortiguador nacional; dinamismo en salud, vestuario, alimentos y servicios.", poly: "26,208 56,210 54,234 24,232" },
+      { id: 8,  code: "OH", name: "O'Higgins",          macro: "Centro-Sur", var3t: 2.2,   share: 4.5,  key: false, half: "N", driver: "Generación hidroeléctrica",              note: "Mayor disponibilidad hídrica impulsó la generación eléctrica, compensando baja minera.", poly: "16,234 54,236 52,262 14,260" },
+      { id: 9,  code: "MA", name: "Maule",              macro: "Centro-Sur", var3t: 7.6,   share: 3.8,  key: false, half: "S", driver: "Hidroelectricidad, fruta y celulosa",    note: "Líder nacional de crecimiento 3T 2026; exportaciones de bienes saltaron +14,6%.", poly: "20,6 60,8 56,38 16,36" },
+      { id: 10, code: "NB", name: "Ñuble",              macro: "Centro-Sur", var3t: 1.6,   share: 1.5,  key: false, half: "S", driver: "Silvoagropecuario y forestal",           note: "Impulsada por agroindustria y un alza de +30,2% en exportaciones; consumo +1,5%.", poly: "18,38 54,40 52,60 16,58" },
+      { id: 11, code: "BI", name: "Biobío",             macro: "Centro-Sur", var3t: 5.0,   share: 6.8,  key: true,  half: "S", driver: "Generación eléctrica, pesca y celulosa", note: "Cuarta economía del país y segundo mayor crecimiento 3T 2026; exportaciones +4,2%.", poly: "14,60 52,62 50,92 12,90" },
+      { id: 12, code: "AR", name: "La Araucanía",       macro: "Sur",        var3t: 0.6,   share: 2.9,  key: false, half: "S", driver: "Agropecuario-silvícola",                 note: "Dos trimestres consecutivos al alza gracias al agro, compensando baja del comercio.", poly: "14,92 52,94 50,124 12,122" },
+      { id: 13, code: "LR", name: "Los Ríos",           macro: "Sur",        var3t: 2.9,   share: 1.4,  key: false, half: "S", driver: "Silvoagropecuario y alimentos",          note: "Tercer mayor crecimiento nacional; exportaciones de bienes aumentaron +27,8%.", poly: "14,124 50,126 48,150 12,148" },
+      { id: 14, code: "LL", name: "Los Lagos",          macro: "Sur",        var3t: 1.8,   share: 3.4,  key: false, half: "S", driver: "Pesca, industria pesquera y salud",      note: "Desempeño positivo generalizado; consumo de hogares +1,8% y exportaciones +3,6%.", poly: "12,150 48,152 46,184 8,182" },
+      { id: 15, code: "AY", name: "Aysén",              macro: "Austral",    var3t: 0.0,   share: 0.6,  key: false, half: "S", driver: "Equilibrio: salud/minería vs pesca",     note: "Resultado plano: alzas en salud y minería contrarrestadas por caída en industria pesquera.", poly: "10,186 46,188 44,224 8,222" },
+      { id: 16, code: "MG", name: "Magallanes",         macro: "Austral",    var3t: 0.1,   share: 1.1,  key: true,  half: "S", driver: "Industria química y exportaciones",      note: "Líder en desarrollo regional (IDERE) y salto exportador nacional (+41,9% en 3T 2026).", poly: "12,226 50,228 64,262 20,264" }
+    ];
+
+    const SECTORS = [
+      { rank: 1,  name: "Minería (Cobre, Litio y Otros)",        share: 13.1, trend: "Contractivo", color: "#b91c1c", summary: "Principal factor de volatilidad en 2026. Menor extracción cuprífera en el Norte explicó gran parte de la caída nacional (-1,1%)." },
+      { rank: 2,  name: "Servicios Personales (Salud y Educ.)",  share: 12.2, trend: "Expansivo",   color: "#15803d", summary: "Principal amortiguador económico de 2026, impulsado por mayor actividad en salud y educación en RM y Sur." },
+      { rank: 3,  name: "Servicios Empresariales",               share: 11.4, trend: "Estable",     color: "#2563eb", summary: "Concentrado en RM y encadenado a minería y corporativos. Mantiene resiliencia frente a la menor inversión." },
+      { rank: 4,  name: "Industria Manufacturera",               share: 10.5, trend: "Mixto",       color: "#b45309", summary: "Tracción en celulosa, alimentos y química en el Sur frente a menor dinamismo en el Centro." },
+      { rank: 5,  name: "Comercio, Restaurantes y Hoteles",      share: 10.1, trend: "Estable",     color: "#0284c7", summary: "Sostenido por el consumo de hogares en la RM (alimentos y vestuario), con retrocesos en Centro-Sur." },
+      { rank: 6,  name: "Agropecuario-Silvícola, Pesca y EGA",   share: 8.2,  trend: "Expansivo",   color: "#15803d", summary: "Gran motor positivo del 3T 2026: generación hidroeléctrica, fruta, forestal y acuicultura." },
+      { rank: 7,  name: "Servicios de Vivienda e Inmobiliarios", share: 8.0,  trend: "Estable",     color: "#64748b", summary: "Componente estructural de baja volatilidad cíclica; aporta estabilidad al PIB no minero." },
+      { rank: 8,  name: "Transporte, Info. y Comunicaciones",    share: 7.5,  trend: "Estable",     color: "#4f46e5", summary: "Impulsado por logística portuaria, comercio exterior y digitalización de servicios." },
+      { rank: 9,  name: "Construcción",                          share: 6.3,  trend: "Contractivo", color: "#b91c1c", summary: "Uno de los sectores más rezagados en 2026 debido a la menor Formación Bruta de Capital Fijo." },
+      { rank: 10, name: "Servicios Financieros y Seguros",       share: 5.2,  trend: "Estable",     color: "#0d9488", summary: "Comportamiento moderado, condicionado por tasas de interés y colocaciones comerciales." }
+    ];
+
+    const fmtPct = (v) => (v > 0 ? `+${v.toFixed(1).replace('.', ',')}%` : `${v.toFixed(1).replace('.', ',')}%`);
+    const getVarColor = (v) => (v <= -8 ? "#b91c1c" : v < 0 ? "#ef4444" : v === 0 ? "#94a3b8" : v < 3 ? "#22c55e" : "#15803d");
+    const getShareColor = (s) => (s >= 20 ? "#1d4ed8" : s >= 8 ? "#2563eb" : s >= 4 ? "#3b82f6" : s >= 2 ? "#93c5fd" : "#dbeafe");
+
+    const SCROLLY_STEPS = [
+      {
+        id: 0,
+        eyebrow: "Paso 01 · La foto completa",
+        title: "9 regiones crecieron, pero el país cayó -1,1%",
+        body: "Al observar las 16 regiones de Chile en el 3T 2026, más de la mitad del territorio muestra números verdes. Sin embargo, el agregado nacional terminó en terreno negativo.",
+        mapMode: "var",
+        focusIds: null,
+        highlightRegion: 7
+      },
+      {
+        id: 1,
+        eyebrow: "Paso 02 · El freno del Norte",
+        title: "La caída minera golpeó a toda la Macrozona Norte",
+        body: "Antofagasta (-12,0%), Atacama (-10,0%) y Arica (-7,3%) lideraron las contracciones debido a una menor extracción de cobre y debilidad en construcción.",
+        mapMode: "var",
+        focusIds: [1, 2, 3, 4, 5],
+        highlightRegion: 3
+      },
+      {
+        id: 2,
+        eyebrow: "Paso 03 · El motor del Centro-Sur",
+        title: "Energía y agro impulsaron al sur de Chile",
+        body: "En sentido opuesto, Maule (+7,6%), Biobío (+5,0%) y Los Ríos (+2,9%) lideraron el país gracias a la generación hidroeléctrica, celulosa y exportaciones frutícolas.",
+        mapMode: "var",
+        focusIds: [8, 9, 10, 11, 13, 14],
+        highlightRegion: 9
+      },
+      {
+        id: 3,
+        eyebrow: "Paso 04 · El peso real",
+        title: "Por qué 1 región puede pesar más que 9",
+        body: "Al cambiar el mapa a Peso en el PIB Nacional (escala azul), la paradoja se resuelve: RM (42,3%), Antofagasta (11,4%), Valparaíso (8,1%) y Biobío (6,8%) concentran el 68,6% del país.",
+        mapMode: "share",
+        focusIds: [7, 3, 6, 11],
+        highlightRegion: 3
+      },
+      {
+        id: 4,
+        eyebrow: "Paso 05 · Explora por tu cuenta",
+        title: "Interactúa con cualquier región del mapa",
+        body: "Ahora todas las regiones están activas. Pasa el cursor o haz clic en el mapa o en las barras para comparar su variación 3T 2026, peso económico y sector motor.",
+        mapMode: "var",
+        focusIds: null,
+        highlightRegion: 11
+      }
+    ];
+
+    function App() {
+      const [activeStep, setActiveStep] = useState(0);
+      const [mapMode, setMapMode] = useState("var");
+      const [sortMode, setSortMode] = useState("geo");
+      const [selectedId, setSelectedId] = useState(3);
+      const [selectedSector, setSelectedSector] = useState(1);
+      const stepRefs = useRef([]);
+
+      useEffect(() => {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const idx = Number(entry.target.dataset.step);
+                setActiveStep(idx);
+                const cfg = SCROLLY_STEPS[idx];
+                if (cfg) {
+                  setMapMode(cfg.mapMode);
+                  setSelectedId(cfg.highlightRegion);
+                }
+              }
+            });
+          },
+          { rootMargin: "-35% 0px -35% 0px", threshold: 0.1 }
+        );
+
+        stepRefs.current.forEach((el) => el && observer.observe(el));
+        return () => observer.disconnect();
+      }, []);
+
+      const currentFocusIds = SCROLLY_STEPS[activeStep]?.focusIds || null;
+      const isFocused = (id) => !currentFocusIds || currentFocusIds.includes(id);
+
+      const selectedRegion = REGIONS.find(r => r.id === selectedId) || REGIONS[0];
+      const activeSector = SECTORS.find(s => s.rank === selectedSector) || SECTORS[0];
+
+      const sortedRegions = useMemo(() => {
+        return [...REGIONS].sort((a, b) => sortMode === "val" ? b.var3t - a.var3t : a.id - b.id);
+      }, [sortMode]);
+
+      const renderHalf = (halfKey) => (
+        <svg viewBox="0 0 115 270" style={{ width: 112, height: 256 }}>
+          {REGIONS.filter(r => r.half === halfKey).map(r => {
+            const active = r.id === selectedId;
+            const focused = isFocused(r.id);
+            const pts = r.poly.split(" ").map(p => p.split(",").map(Number));
+            const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+            const fill = mapMode === "var" ? getVarColor(r.var3t) : getShareColor(r.share);
+            return (
+              <g key={r.id} style={{ cursor: "pointer" }} onMouseEnter={() => setSelectedId(r.id)} onClick={() => setSelectedId(r.id)}>
+                <polygon className="map-poly" points={r.poly} fill={fill} opacity={focused ? 1 : 0.18} stroke={active ? "var(--ink)" : "var(--surface)"} strokeWidth={active ? 2 : 1} />
+                <text x="74" y={cy + 4} fontSize="11" opacity={focused ? 1 : 0.3} fontWeight={active ? 700 : 400} fill={active ? "var(--ink)" : "var(--muted)"}>{r.code}</text>
+              </g>
+            );
+          })}
+        </svg>
+      );
+
+      return (
+        <>
+          <nav className="top-nav">
+            <div className="nav-inner">
+              <strong className="serif">Folio · Chile 2026</strong>
+              <div className="nav-links">
+                <a href="#cap-1">01. Por qué</a>
+                <a href="#cap-2">02. Trayectoria</a>
+                <a href="#cap-3">03. Mapa</a>
+                <a href="#cap-4">04. Sectores</a>
+                <a href="#cap-5">05. Cierre</a>
+              </div>
+            </div>
+          </nav>
+
+          <main className="container">
+            {/* PORTADA */}
+            <header style={{ display: "flex", flexDirection: "column", gap: 20, borderBottom: "1px solid var(--border)", paddingBottom: 36 }}>
+              <div className="eyebrow">Folio Editorial · Análisis de Datos · Banco Central de Chile (3T 2026)</div>
+              <h1>¿Por qué cayó el PIB de Chile si 9 de sus 16 regiones crecieron?</h1>
+              <p className="lead">
+                Historia visual de las Cuentas Nacionales Regionales 2026: mapa coroplético interactivo, evolución trimestral y los 10 sectores que sostienen la economía chilena.
+              </p>
+              <div className="grid-3" style={{ paddingTop: 12 }}>
+                <div className="tldr-item">
+                  <div className="eyebrow">Qué pasó</div>
+                  <p style={{ fontSize: 13, marginTop: 4 }}>El PIB nacional cayó <strong>-1,1%</strong> en 3T 2026, pero <strong>9 de 16 regiones</strong> crecieron.</p>
+                </div>
+                <div className="tldr-item">
+                  <div className="eyebrow">Por qué pasó</div>
+                  <p style={{ fontSize: 13, marginTop: 4 }}>La caída del cobre en <strong>Antofagasta (-12,0%)</strong> y Atacama (-10,0%) arrastró el promedio.</p>
+                </div>
+                <div className="tldr-item">
+                  <div className="eyebrow">Qué sostuvo al país</div>
+                  <p style={{ fontSize: 13, marginTop: 4 }}><strong>Maule (+7,6%)</strong>, <strong>Biobío (+5,0%)</strong> y servicios en RM (+0,7%) amortiguaron el golpe.</p>
+                </div>
+              </div>
+            </header>
+
+            {/* CAP 1 */}
+            <section id="cap-1" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <div className="eyebrow">Capítulo 01 · El Punto de Partida</div>
+                <h2 style={{ marginTop: 6 }}>¿Por qué es útil medir el PIB por regiones?</h2>
+              </div>
+              <p className="lead">
+                Aunque muchas grandes empresas tienen domicilio fiscal en Santiago, el PIB regional mide dónde se genera realmente el valor económico.
+              </p>
+              <div className="grid-3">
+                <div className="card">
+                  <div className="eyebrow" style={{ color: "var(--accent)" }}>01 · Precisión</div>
+                  <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 8 }}>Diseña políticas públicas ajustadas a la realidad productiva de cada territorio.</p>
+                </div>
+                <div className="card">
+                  <div className="eyebrow" style={{ color: "var(--accent)" }}>02 · Descentralización</div>
+                  <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 8 }}>Visibiliza desigualdades económicas y fundamenta estrategias regionales.</p>
+                </div>
+                <div className="card">
+                  <div className="eyebrow" style={{ color: "var(--accent)" }}>03 · Asignación</div>
+                  <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 8 }}>Mejora la asignación de recursos hacia regiones menos desarrolladas.</p>
+                </div>
+              </div>
+            </section>
+
+            {/* CAP 2 */}
+            <section id="cap-2" style={{ display: "flex", flexDirection: "column", gap: 20, borderTop: "1px solid var(--border)", paddingTop: 32 }}>
+              <div>
+                <div className="eyebrow">Capítulo 02 · Evolución 2025 → 2026</div>
+                <h2 style={{ marginTop: 6 }}>Tres trimestres en negativo tras el +2,5% de 2025</h2>
+              </div>
+              <div className="card">
+                <svg viewBox="0 0 460 175" style={{ width: "100%", maxWidth: 580, display: "block", margin: "0 auto" }}>
+                  <line x1="36" y1="108" x2="435" y2="108" stroke="var(--border)" strokeWidth="1.5" strokeDasharray="4 3" />
+                  <text x="28" y="112" textAnchor="end" fontSize="11" fill="var(--muted)">0%</text>
+                  <polyline fill="none" stroke="var(--ink)" strokeWidth="2.5" points="80,48 190,120 300,113 410,134" />
+                  <circle cx="80" cy="48" r="5" fill="var(--pos)" />
+                  <text x="80" y="34" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--pos)">+2,5%</text>
+                  <text x="80" y="168" textAnchor="middle" fontSize="11" fill="var(--muted)">Anual 2025</text>
+                  <circle cx="190" cy="120" r="5" fill="var(--neg)" />
+                  <text x="190" y="140" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--neg)">-0,5%</text>
+                  <text x="190" y="168" textAnchor="middle" fontSize="11" fill="var(--muted)">1T 2026</text>
+                  <circle cx="300" cy="113" r="5" fill="var(--neg)" />
+                  <text x="300" y="98" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--neg)">-0,2%</text>
+                  <text x="300" y="168" textAnchor="middle" fontSize="11" fill="var(--muted)">2T 2026</text>
+                  <circle cx="410" cy="134" r="6" fill="var(--neg)" />
+                  <text x="410" y="154" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--neg)">-1,1%</text>
+                  <text x="410" y="168" textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--ink)">3T 2026</text>
+                </svg>
+              </div>
+            </section>
+
+            {/* CAP 3: SCROLLYTELLING ESTILO THE PUDDING (MAPA STICKY + PASOS AL HACER SCROLL) */}
+            <section id="cap-3" style={{ display: "flex", flexDirection: "column", gap: 20, borderTop: "1px solid var(--border)", paddingTop: 32 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+                <div>
+                  <div className="eyebrow">Capítulo 03 · Recorrido Interactivo (Haz scroll)</div>
+                  <h2 style={{ marginTop: 6 }}>La historia regional en movimiento</h2>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button className={`btn ${sortMode === "geo" ? "active" : ""}`} onClick={() => setSortMode("geo")}>Norte → Sur</button>
+                  <button className={`btn ${sortMode === "val" ? "active" : ""}`} onClick={() => setSortMode("val")}>Por desempeño</button>
+                </div>
+              </div>
+
+              <div className="scrolly-section">
+                {/* Scrolling narrative steps */}
+                <div className="scrolly-steps">
+                  {SCROLLY_STEPS.map((step, i) => (
+                    <div
+                      key={step.id}
+                      data-step={i}
+                      ref={(el) => (stepRefs.current[i] = el)}
+                      className={`step-card ${activeStep === i ? "is-active" : ""}`}
+                    >
+                      <div className="eyebrow">{step.eyebrow}</div>
+                      <h3 className="serif" style={{ fontSize: 20, fontWeight: 400, marginTop: 6 }}>{step.title}</h3>
+                      <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 8 }}>{step.body}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Sticky Graphic that morphs smoothly as you scroll */}
+                <div className="scrolly-graphic card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, borderBottom: "1px solid var(--border)", paddingBottom: 12 }}>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <button className={`btn ${mapMode === "var" ? "active" : ""}`} onClick={() => setMapMode("var")}>Var. 3T 26</button>
+                      <button className={`btn ${mapMode === "share" ? "active" : ""}`} onClick={() => setMapMode("share")}>Peso PIB</button>
+                    </div>
+                    <span style={{ fontSize: 11, color: "var(--muted)" }}>
+                      {mapMode === "var" ? "-12% rojo → +7,6% verde" : "0,6% → 42,3% azul"}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", justifyContent: "center", gap: 20 }}>
+                    <div style={{ textAlign: "center" }}>
+                      <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 4 }}>Norte–Centro</div>
+                      {renderHalf("N")}
+                    </div>
+                    <div style={{ textAlign: "center" }}>
+                      <div style={{ fontSize: 11, color: "var(--muted)", marginBottom: 4 }}>Sur–Austral</div>
+                      {renderHalf("S")}
+                    </div>
+                  </div>
+
+                  <div style={{ borderTop: "1px solid var(--border)", paddingTop: 14 }}>
+                    <div className="eyebrow">Macrozona {selectedRegion.macro} · Peso PIB {selectedRegion.share.toFixed(1).replace('.', ',')}%</div>
+                    <h3 className="serif" style={{ fontSize: 20, fontWeight: 400, marginTop: 4 }}>
+                      {selectedRegion.name} — <span className={`tabular-nums ${selectedRegion.var3t > 0 ? "pos" : selectedRegion.var3t < 0 ? "neg" : "muted"}`}>{fmtPct(selectedRegion.var3t)}</span>
+                    </h3>
+                    <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>{selectedRegion.note}</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <blockquote className="pull-quote">
+              <p>“La caída de -12,0% en Antofagasta pesó más en el PIB nacional que el crecimiento combinado de 9 regiones.”</p>
+              <div className="eyebrow" style={{ marginTop: 8 }}>Hallazgo central · Cuentas Nacionales Regionales 3T 2026</div>
+            </blockquote>
+
+            {/* CAP 4: TOP 10 SECTORES */}
+            <section id="cap-4" style={{ display: "flex", flexDirection: "column", gap: 20, borderTop: "1px solid var(--border)", paddingTop: 32 }}>
+              <div>
+                <div className="eyebrow">Capítulo 04 · Estructura Productiva</div>
+                <h2 style={{ marginTop: 6 }}>Minería y Construcción frenan; Servicios y Energía sostienen</h2>
+              </div>
+              <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {SECTORS.map(s => (
+                  <div key={s.rank} className={`bar-row ${s.rank === selectedSector ? "selected" : ""}`} style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }} onClick={() => setSelectedSector(s.rank)}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+                      <span><strong>{s.rank}.</strong> {s.name}</span>
+                      <span className="tabular-nums"><strong>{s.share.toFixed(1).replace('.', ',')}%</strong> · <span className="muted">{s.trend}</span></span>
+                    </div>
+                    <div style={{ width: "100%", height: 6, background: "var(--border)" }}>
+                      <div style={{ width: `${(s.share / 14.5) * 100}%`, height: "100%", background: s.color }} />
+                    </div>
+                  </div>
+                ))}
+                <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16, marginTop: 6 }}>
+                  <div className="eyebrow">Sector #{activeSector.rank} · {activeSector.trend}</div>
+                  <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>{activeSector.summary}</p>
+                </div>
+              </div>
+            </section>
+
+            {/* CAP 5: CIERRE */}
+            <section id="cap-5" style={{ display: "flex", flexDirection: "column", gap: 20, borderTop: "2px solid var(--ink)", paddingTop: 32 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+                <div>
+                  <div className="eyebrow">Capítulo 05 · Cierre y Datos Abiertos</div>
+                  <h2 style={{ marginTop: 6 }}>Fuentes oficiales y descarga del dataset</h2>
+                </div>
+                <a href="./data/pib_regional_chile_3T2026.csv" download className="btn active" style={{ textDecoration: "none" }}>
+                  Descargar CSV limpio
+                </a>
+              </div>
+              <div className="grid-3">
+                <div className="card"><strong>Banco Central de Chile</strong><div className="mono muted" style={{ fontSize: 12, marginTop: 4 }}>si3.bcentral.cl</div></div>
+                <div className="card"><strong>INE Chile</strong><div className="mono muted" style={{ fontSize: 12, marginTop: 4 }}>ine.cl</div></div>
+                <div className="card"><strong>Datos.gob.cl</strong><div className="mono muted" style={{ fontSize: 12, marginTop: 4 }}>datos.gob.cl</div></div>
+              </div>
+            </section>
+          </main>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
