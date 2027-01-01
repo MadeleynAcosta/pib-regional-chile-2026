@@ -35,17 +35,20 @@
     ];
 
     const SECTORS = [
-      { rank: 1,  name: "Minería (Cobre, Litio y Otros)",        share: 13.1, trend: "Contractivo", color: "#b91c1c", summary: "Principal factor de volatilidad en 2026. Menor extracción cuprífera en el Norte explicó gran parte de la caída nacional (-1,1%)." },
-      { rank: 2,  name: "Servicios Personales (Salud y Educ.)",  share: 12.2, trend: "Expansivo",   color: "#15803d", summary: "Principal amortiguador económico de 2026, impulsado por mayor actividad en salud y educación en RM y Sur." },
-      { rank: 3,  name: "Servicios Empresariales",               share: 11.4, trend: "Estable",     color: "#2563eb", summary: "Concentrado en RM y encadenado a minería y corporativos. Mantiene resiliencia frente a la menor inversión." },
-      { rank: 4,  name: "Industria Manufacturera",               share: 10.5, trend: "Mixto",       color: "#b45309", summary: "Tracción en celulosa, alimentos y química en el Sur frente a menor dinamismo en el Centro." },
-      { rank: 5,  name: "Comercio, Restaurantes y Hoteles",      share: 10.1, trend: "Estable",     color: "#0284c7", summary: "Sostenido por el consumo de hogares en la RM (alimentos y vestuario), con retrocesos en Centro-Sur." },
-      { rank: 6,  name: "Agropecuario-Silvícola, Pesca y EGA",   share: 8.2,  trend: "Expansivo",   color: "#15803d", summary: "Gran motor positivo del 3T 2026: generación hidroeléctrica, fruta, forestal y acuicultura." },
-      { rank: 7,  name: "Servicios de Vivienda e Inmobiliarios", share: 8.0,  trend: "Estable",     color: "#64748b", summary: "Componente estructural de baja volatilidad cíclica; aporta estabilidad al PIB no minero." },
-      { rank: 8,  name: "Transporte, Info. y Comunicaciones",    share: 7.5,  trend: "Estable",     color: "#4f46e5", summary: "Impulsado por logística portuaria, comercio exterior y digitalización de servicios." },
-      { rank: 9,  name: "Construcción",                          share: 6.3,  trend: "Contractivo", color: "#b91c1c", summary: "Uno de los sectores más rezagados en 2026 debido a la menor Formación Bruta de Capital Fijo." },
-      { rank: 10, name: "Servicios Financieros y Seguros",       share: 5.2,  trend: "Estable",     color: "#0d9488", summary: "Comportamiento moderado, condicionado por tasas de interés y colocaciones comerciales." }
+      { rank: 1,  name: "Minería (Cobre, Litio y Otros)",        share: 13.1, trend: "Contractivo", group: "Contractivo", summary: "Principal factor de volatilidad en 2026. Menor extracción cuprífera en el Norte explicó gran parte de la caída nacional (-1,1%)." },
+      { rank: 2,  name: "Servicios Personales (Salud y Educ.)",  share: 12.2, trend: "Expansivo",   group: "Expansivo",   summary: "Principal amortiguador económico de 2026, impulsado por mayor actividad en salud y educación en RM y Sur." },
+      { rank: 3,  name: "Servicios Empresariales",               share: 11.4, trend: "Estable",     group: "Estable",     summary: "Concentrado en RM y encadenado a minería y corporativos. Mantiene resiliencia frente a la menor inversión." },
+      { rank: 4,  name: "Industria Manufacturera",               share: 10.5, trend: "Mixto",       group: "Estable",     summary: "Tracción en celulosa, alimentos y química en el Sur frente a menor dinamismo en el Centro." },
+      { rank: 5,  name: "Comercio, Restaurantes y Hoteles",      share: 10.1, trend: "Estable",     group: "Estable",     summary: "Sostenido por el consumo de hogares en la RM (alimentos y vestuario), con retrocesos en Centro-Sur." },
+      { rank: 6,  name: "Agropecuario-Silvícola, Pesca y EGA",   share: 8.2,  trend: "Expansivo",   group: "Expansivo",   summary: "Gran motor positivo del 3T 2026: generación hidroeléctrica, fruta, forestal y acuicultura." },
+      { rank: 7,  name: "Servicios de Vivienda e Inmobiliarios", share: 8.0,  trend: "Estable",     group: "Estable",     summary: "Componente estructural de baja volatilidad cíclica; aporta estabilidad al PIB no minero." },
+      { rank: 8,  name: "Transporte, Info. y Comunicaciones",    share: 7.5,  trend: "Estable",     group: "Estable",     summary: "Impulsado por logística portuaria, comercio exterior y digitalización de servicios." },
+      { rank: 9,  name: "Construcción",                          share: 6.3,  trend: "Contractivo", group: "Contractivo", summary: "Uno de los sectores más rezagados en 2026 debido a la menor Formación Bruta de Capital Fijo." },
+      { rank: 10, name: "Servicios Financieros y Seguros",       share: 5.2,  trend: "Estable",     group: "Estable",     summary: "Comportamiento moderado, condicionado por tasas de interés y colocaciones comerciales." }
     ];
+
+    const getSectorColor = (group) => (group === "Contractivo" ? "#dc2626" : group === "Expansivo" ? "#16a34a" : "#64748b");
+    const getSectorBg = (group) => (group === "Contractivo" ? "rgba(220,38,38,0.14)" : group === "Expansivo" ? "rgba(22,163,74,0.14)" : "rgba(100,116,139,0.16)");
 
     const fmtPct = (v) => (v > 0 ? `+${v.toFixed(1).replace('.', ',')}%` : `${v.toFixed(1).replace('.', ',')}%`);
     const getVarColor = (v) => (v <= -8 ? "#b91c1c" : v < 0 ? "#ef4444" : v === 0 ? "#94a3b8" : v < 3 ? "#22c55e" : "#15803d");
@@ -105,6 +108,7 @@
       const [sortMode, setSortMode] = useState("geo");
       const [selectedId, setSelectedId] = useState(3);
       const [selectedSector, setSelectedSector] = useState(1);
+      const [sectorFilter, setSectorFilter] = useState("Todos");
       const stepRefs = useRef([]);
 
       useEffect(() => {
@@ -319,24 +323,70 @@
 
             {/* CAP 4: TOP 10 SECTORES */}
             <section id="cap-4" style={{ display: "flex", flexDirection: "column", gap: 20, borderTop: "1px solid var(--border)", paddingTop: 32 }}>
-              <div>
-                <div className="eyebrow">Capítulo 04 · Estructura Productiva</div>
-                <h2 style={{ marginTop: 6 }}>Minería y Construcción frenan; Servicios y Energía sostienen</h2>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+                <div>
+                  <div className="eyebrow">Capítulo 04 · Estructura Productiva</div>
+                  <h2 style={{ marginTop: 6 }}>Minería y Construcción frenan; Servicios y Energía sostienen</h2>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {["Todos", "Contractivo", "Expansivo", "Estable"].map(f => (
+                    <button
+                      key={f}
+                      className={`btn ${sectorFilter === f ? "active" : ""}`}
+                      onClick={() => setSectorFilter(f)}
+                    >
+                      {f === "Estable" ? "Estables / Mixto" : f === "Todos" ? "Todos (10)" : `${f}s`}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {SECTORS.map(s => (
-                  <div key={s.rank} className={`bar-row ${s.rank === selectedSector ? "selected" : ""}`} style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }} onClick={() => setSelectedSector(s.rank)}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                      <span><strong>{s.rank}.</strong> {s.name}</span>
-                      <span className="tabular-nums"><strong>{s.share.toFixed(1).replace('.', ',')}%</strong> · <span className="muted">{s.trend}</span></span>
+
+              <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {/* Scale guide */}
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--muted)", padding: "0 10px 6px", borderBottom: "1px solid var(--border)" }}>
+                  <span>0%</span>
+                  <span>5%</span>
+                  <span>10%</span>
+                  <span>15% del PIB</span>
+                </div>
+
+                {SECTORS.map(s => {
+                  const matches = sectorFilter === "Todos" || s.group === sectorFilter;
+                  const col = getSectorColor(s.group);
+                  const bg = getSectorBg(s.group);
+                  return (
+                    <div
+                      key={s.rank}
+                      className={`bar-row ${s.rank === selectedSector ? "selected" : ""}`}
+                      style={{ flexDirection: "column", alignItems: "stretch", gap: 7, opacity: matches ? 1 : 0.22, transition: "opacity 0.25s ease" }}
+                      onMouseEnter={() => setSelectedSector(s.rank)}
+                      onClick={() => setSelectedSector(s.rank)}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, fontSize: 13 }}>
+                        <span style={{ fontWeight: s.group !== "Estable" ? 600 : 400 }}>
+                          <span className="muted tabular-nums" style={{ marginRight: 6 }}>{s.rank}.</span>
+                          {s.name}
+                        </span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+                          <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 999, background: bg, color: col, minWidth: 82, textAlign: "center" }}>
+                            {s.trend}
+                          </span>
+                          <span className="tabular-nums" style={{ fontWeight: 700, width: 46, textAlign: "right" }}>
+                            {s.share.toFixed(1).replace('.', ',')}%
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ width: "100%", height: 10, background: "color-mix(in srgb, var(--border) 55%, transparent)", borderRadius: 3, overflow: "hidden" }}>
+                        <div className="bar-fill" style={{ width: `${(s.share / 15) * 100}%`, height: "100%", background: col, borderRadius: 3 }} />
+                      </div>
                     </div>
-                    <div style={{ width: "100%", height: 6, background: "var(--border)" }}>
-                      <div style={{ width: `${(s.share / 14.5) * 100}%`, height: "100%", background: s.color }} />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
+
                 <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16, marginTop: 6 }}>
-                  <div className="eyebrow">Sector #{activeSector.rank} · {activeSector.trend}</div>
+                  <div className="eyebrow" style={{ color: getSectorColor(activeSector.group) }}>
+                    Sector #{activeSector.rank} · {activeSector.trend} · {activeSector.share.toFixed(1).replace('.', ',')}% del PIB
+                  </div>
                   <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>{activeSector.summary}</p>
                 </div>
               </div>
